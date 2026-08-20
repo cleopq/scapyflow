@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 
 @dataclass
-class packet_info:
+class PacketInfo:
     protocol: str
     source: str | None
     destination: str | None
