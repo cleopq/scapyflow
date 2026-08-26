@@ -1,6 +1,7 @@
 from collections import Counter           #Counter stores data as key-values pairs
 from packetInfo import PacketInfo      #gets the packet info and counts it
-
+from rich.table import Table
+from rich.console import Console
 
 class ProtocolStats:
     def __init__(self):
@@ -19,12 +20,22 @@ class ProtocolStats:
                     
     def disp_stats(self):
         """present the percentage share of each protocol calculated in prot_percentage"""
+        formatted_data = []
         percentages = self.prot_percentage()
-        for protocol, percentage in percentages.items():
-            print("Protocol: {protocol.upper()} -> {percentage:.2f}%")
 
+        for proto, percent in percentages.items():
+            formatted_data.append([proto, f"{percent:.2f}%"])
+        
+        disp_stats_table = Table(title="[bold bright_red]Proportion of protocols:[/bold bright_red]", title_justify="left")
+        disp_stats_table.add_column("Protocol", style="blue")
+        disp_stats_table.add_column("Percentage shared", style="blue_violet")
 
-      
+        for data in formatted_data:
+            disp_stats_table.add_row(*map(str, data))
+
+        console = Console()
+        console.print()
+        console.print(disp_stats_table)
 
 
         

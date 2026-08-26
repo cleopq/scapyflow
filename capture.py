@@ -1,17 +1,18 @@
 from scapy.all import get_working_if, sniff, IP, IPv6, TCP, UDP, ICMP, ARP
 from packetInfo import PacketInfo
+from rich.live import Live
+from rich.table import Table
 
 
-"""initialize the packet info when no packet is captured yet; to avoid NameError when modifying a variable that has not been assigned a value yet"""
-def extract_info(packet):               
-    protocol="unknown"
+def extract_info(packet):   
+    """check what protocol is in a packet; starting from inner layer with common protocols"""             
+    protocol="unknown"   #initialize the packet info when no packet is captured yet; to avoid NameError when modifying a variable that has not been assigned a value yet 
     source=None
     destination=None
     src_port=None
     dst_port=None        
-    bytes=len(packet)
-
-    """check what protocol is in a packet; starting from inner layer with common protocol"""        
+    size_bytes=len(packet)
+      
     if packet.haslayer(IP):            #checking from layer 3
         protocol = "IP"
         source = packet[IP].src
@@ -39,27 +40,63 @@ def extract_info(packet):
 
     elif packet.haslayer(ICMP):
         protocol = "ICMP"   
-
-    """organize extracted information from extract_info"""
-    return PacketInfo(
+ 
+    return PacketInfo(              #organize extracted information from extract_info
         protocol=protocol,
         source=source,
         destination=destination,
         src_port=src_port,             
         dst_port=dst_port,
-        bytes=len(packet)
+        size_bytes=len(packet)
     )
 
-def disp_info(packet):                  #pass the extracted packet info and actually display it 
-    info = extract_info(packet)
-    print(info)
+def table_for_live():                  #create a table to show live packet captured 
+    table = Table(title="[bold bright_red]Live Traffic Stream[/bold bright_red]", style="cyan1", title_justify="center", header_style="dodger_blue2", border_style="medium_turquoise")
+    fields = ["Protocol", "Source IP", "Destination IP", "Src port", "Dst port", "Length"]
+    
+    for field in fields:
+        table.add_column(field, no_wrap=True)
 
-def capt_pkts(interface=None):
+    return table                       #return table with empty row
+
+def update_packet(table, packet, live, stats, top_talkers, flow_monitor):            
+    packet_info = extract_info(packet)
+   
+    table.add_row(packet_info.protocol, packet_info.source, packet_info.destination, str(packet_info.src_port), str(packet_info.dst_port), str(packet_info.size_bytes))         # update the renderable internally
+
+    live.update(table)
+
+    stats.record_packet(packet_info)        #all trackers use the exact same extracted packet_info
+    top_talkers.add_bytes(packet_info)
+    flow_monitor.add_bytes(packet_info)
+
+
+def capt_pkts_live(stats, top_talkers, flow_monitor, interface=None):
     if not interface:                           #if interface is unspecified, auto-detect and use the active one
-        interface = get_working_if()    
+        interface = get_working_if()   
+        
+    while True:
+        try:
+            sniff_duration = int(input("How long (in min) would you like to sniff the interface?: "))            
 
-    print(f"\nSniffing packet(s) on interface: {interface}\n")              
-    return sniff(iface=interface, prn=disp_info, timeout=5, count=20)     #iface is specific keyword name that scapy requires
+            if sniff_duration <= 0: 
+                raise ValueError      
+                 
+            duration = sniff_duration * 60
+
+            break
+      
+        except ValueError:
+                print("Come on, positive integer only \U000023F0") 
+
+    table = table_for_live()         #initiate the table that display live update
+
+    print(f"\nSniffing packet(s) on interface: {interface}\n") 
+
+    with Live(table, vertical_overflow="visible", refresh_per_second=6) as live:           #updates the table on screen 6 times a second
+        sniff(iface=interface, prn=lambda packet: update_packet(table, packet, live, stats, top_talkers, flow_monitor), timeout=duration, store=False)         #not to keep packets in RAM 
+
+        
 
 
 

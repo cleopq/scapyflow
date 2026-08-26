@@ -8,4 +8,4 @@ class PacketInfo:
     destination: str | None
     src_port: int | None              #ICMP packet does not has a port number
     dst_port: int | None
-    bytes: int 
+    size_bytes: int 
