@@ -8,5 +8,4 @@ dependencies = [
     "importlib-metadata>=9.0.0",
     "rich>=15.0.0",
     "scapy>=2.7.0",
-    "tabulate>=0.10.0",
 ]

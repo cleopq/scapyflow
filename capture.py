@@ -39,7 +39,7 @@ def extract_info(packet):
         dst_port = packet[UDP].dport
 
     elif packet.haslayer(ICMP):
-        protocol = "ICMP"   
+        protocol = "ICMP"             #ICMP packet does not have a port number
  
     return PacketInfo(              #organize extracted information from extract_info
         protocol=protocol,
