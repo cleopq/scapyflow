@@ -4,4 +4,8 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "importlib-metadata>=9.0.0",
+    "rich>=15.0.0",
+    "scapy>=2.7.0",
+]
