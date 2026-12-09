@@ -2,7 +2,9 @@ from scapy.all import get_working_if, sniff, IP, IPv6, TCP, UDP, ICMP, ARP
 from packetInfo import PacketInfo
 from rich.live import Live
 from rich.table import Table
+from collections import deque
 
+MAX_ROWS = 20
 
 def extract_info(packet):   
     """check what protocol is in a packet; starting from inner layer with common protocols"""             
@@ -40,6 +42,9 @@ def extract_info(packet):
 
     elif packet.haslayer(ICMP):
         protocol = "ICMP"             #ICMP packet does not have a port number
+
+    elif packet.haslayer(IPv6) and packet[IPv6].nh == 58:
+        protocol = "ICMPv6"
  
     return PacketInfo(              #organize extracted information from extract_info
         protocol=protocol,
@@ -59,10 +64,15 @@ def table_for_live():                  #create a table to show live packet captu
 
     return table                       #return table with empty row
 
-def update_packet(table, packet, live, stats, top_talkers, flow_monitor):            
+def update_packet(latest_rows, packet, live, stats, top_talkers, flow_monitor):            
     packet_info = extract_info(packet)
    
-    table.add_row(packet_info.protocol, packet_info.source, packet_info.destination, str(packet_info.src_port), str(packet_info.dst_port), str(packet_info.size_bytes))         # update the renderable internally
+    latest_rows.append((packet_info.protocol, packet_info.source, packet_info.destination, str(packet_info.src_port), str(packet_info.dst_port), str(packet_info.size_bytes)))         # update the renderable internally
+
+    table = table_for_live()
+
+    for row in reversed(latest_rows):
+        table.add_row(*row)
 
     live.update(table)
 
@@ -89,12 +99,12 @@ def capt_pkts_live(stats, top_talkers, flow_monitor, interface=None):
         except ValueError:
                 print("Come on, positive integer only \U000023F0") 
 
-    table = table_for_live()         #initiate the table that display live update
+    latest_rows = deque(maxlen=MAX_ROWS)        #initiate the table that display live update
 
     print(f"\nSniffing packet(s) on interface: {interface}\n") 
 
-    with Live(table, vertical_overflow="visible", refresh_per_second=6) as live:           #updates the table on screen 6 times a second
-        sniff(iface=interface, prn=lambda packet: update_packet(table, packet, live, stats, top_talkers, flow_monitor), timeout=duration, store=False)         #not to keep packets in RAM 
+    with Live(table_for_live(), vertical_overflow="crop", refresh_per_second=6) as live:           #updates the table on screen 6 times a second
+        sniff(iface=interface, prn=lambda packet: update_packet(latest_rows, packet, live, stats, top_talkers, flow_monitor), timeout=duration, store=False)         #not to keep packets in RAM 
 
         
 

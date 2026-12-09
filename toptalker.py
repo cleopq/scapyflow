@@ -15,12 +15,19 @@ class TrafficEval:
         self.bytes_per_src_ip[packet.source] += packet.size_bytes
         self.bytes_per_dst_ip[packet.destination] += packet.size_bytes 
         
-    def top_chatter(self):                          #find the IP that sends the largest volume of data
+    def top_chatter(self):       #find the IP that sends the largest volume of data
+        if not self.bytes_per_dst_ip:
+            return None
         top_talker = max(self.bytes_per_src_ip.items(), key=lambda v: v[1])      #iterates through the key-value pairs and return them as pairs; the decider is the value
         top_listener = max(self.bytes_per_dst_ip.items(), key=lambda v: v[1])
+        
         return top_talker, top_listener
 
     def show_top_chatter(self, top_chatter):                #display top-chatter in a table
+        if top_chatter is None:
+            Console().print("\nNo traffic captured.")
+            return 
+        
         talker, listener = top_chatter
         formatted_data = [("Top talker", talker[0], talker[1]), ("Top listener", listener[0], listener[1])]     #unpack the tuple in a list
 
